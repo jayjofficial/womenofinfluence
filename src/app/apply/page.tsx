@@ -75,6 +75,7 @@ const ApplyContent = () => {
 
   const isSettingsLoading = settings === undefined;
 
+  const cohortName = settings?.cohortName || "Cohort Pearl";
   const seatsAvailable = settings?.seatsAvailable ?? 5;
   const deadlineDate = settings?.deadlineDate || "July 18, 2026";
   const startDate = settings?.startDate || "July 27, 2026";
@@ -220,7 +221,7 @@ const ApplyContent = () => {
       <section className="px-6 lg:px-12 max-w-4xl mx-auto mb-20">
         <AnimatedSection className="text-center">
           <span className="text-plum font-body text-xs tracking-[0.3em] uppercase mb-6 block font-semibold">
-            Cohort Pearl · {isSettingsLoading ? <Skeleton className="h-4 w-24 inline-block" /> : startDate}
+            {isSettingsLoading ? <Skeleton className="h-4 w-24 inline-block" /> : cohortName} · {isSettingsLoading ? <Skeleton className="h-4 w-24 inline-block" /> : startDate}
           </span>
           <h1 className="text-4xl sm:text-6xl font-display font-medium text-foreground leading-[1.1] tracking-tight mb-8">
             Your Seat Is{" "}
@@ -246,7 +247,13 @@ const ApplyContent = () => {
                 <strong className="font-semibold text-champagne">
                   {isSettingsLoading ? <Skeleton className="h-4 w-8 inline-block bg-champagne/20" /> : seatsAvailable} women
                 </strong>{" "}
-                will be accepted into Cohort Pearl. This program is
+                will be accepted into{" "}
+                {isSettingsLoading ? (
+                  <Skeleton className="h-4 w-24 inline-block bg-champagne/20" />
+                ) : (
+                  cohortName
+                )}
+                . This program is
                 intentionally small, private, and premium — because every woman
                 deserves one-on-one attention and a sisterhood that truly knows
                 her.

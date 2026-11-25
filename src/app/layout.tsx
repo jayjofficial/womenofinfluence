@@ -84,13 +84,6 @@ export const metadata: Metadata = {
     },
   },
   manifest: "/site.webmanifest",
-  icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/icon.png", type: "image/png" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-  },
   verification: {
     google: "8Sd10_DKAR22hODbkQ2WFjf3ZcFjuzcQjYd9rbu6wdc",
     other: {

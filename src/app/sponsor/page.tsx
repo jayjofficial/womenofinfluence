@@ -7,6 +7,7 @@ import { ArrowRight, ShieldCheck, CheckCircle2, Lock } from "lucide-react";
 import AnimatedSection from "@/components/AnimatedSection";
 import { useMutation, useAction } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { useCurrency, isAfricanCurrency } from "@/context/CurrencyContext";
 
 const sponsorTiers = {
@@ -23,6 +24,7 @@ const SponsorContent = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { currency } = useCurrency();
   const submitSponsorship = useMutation(api.inbox.submitSponsorship);
+  const attachSponsorshipPaymentReference = useMutation(api.inbox.attachSponsorshipPaymentReference);
   const triggerBackupBankDetails = useMutation(api.inbox.triggerSponsorshipBackupBankDetails);
   const initiatePayment = useAction(api.accrue.initiateAccruePayment);
   const [sponsorDetails, setSponsorDetails] = useState({
@@ -42,7 +44,7 @@ const SponsorContent = () => {
     if (!customAmount || isNaN(Number(customAmount))) return;
     
     setIsSubmitting(true);
-    let createdSponsorshipId: any = null;
+    let createdSponsorshipId: Id<"sponsorships"> | null = null;
 
     try {
       if (!isAfrican) {
@@ -99,6 +101,16 @@ const SponsorContent = () => {
       });
 
       if (paymentInfo?.hostedLink) {
+        if (paymentInfo.id && createdSponsorshipId) {
+          try {
+            await attachSponsorshipPaymentReference({
+              id: createdSponsorshipId,
+              paymentReference: paymentInfo.id,
+            });
+          } catch (refError) {
+            console.error("Failed to attach payment reference:", refError);
+          }
+        }
         window.location.href = paymentInfo.hostedLink;
       } else {
         // Fallback: Send backup bank details email
@@ -112,11 +124,14 @@ const SponsorContent = () => {
       if (isAfrican && createdSponsorshipId) {
         try {
           await triggerBackupBankDetails({ id: createdSponsorshipId });
+          setIsSubmitted(true);
         } catch (backupError) {
           console.error("Failed to trigger backup bank details:", backupError);
+          alert("We could not complete your payment or send backup details. Please try again.");
         }
+      } else {
+        alert("Something went wrong submitting your sponsorship. Please try again.");
       }
-      setIsSubmitted(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -149,7 +164,7 @@ const SponsorContent = () => {
                 </div>
                 <h3 className="font-display font-medium text-3xl text-plum italic">Thank You for Your Support!</h3>
                 <p className="text-muted-foreground font-light text-lg leading-relaxed max-w-md mx-auto mb-4">
-                  Sponsorship of <strong className="text-foreground">{getPriceDisplay()}</strong> initiated. We have sent an email with the bank account details for your transfer.
+                  Your sponsorship payment has been received. A confirmation email has been sent to your inbox.
                 </p>
                 <div className="pt-6">
                   <Link href="/" className="group inline-flex items-center gap-4 text-sm tracking-widest uppercase border-b border-plum pb-1 text-plum hover:text-plum-dark transition-colors">

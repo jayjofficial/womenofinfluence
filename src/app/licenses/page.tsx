@@ -1,6 +1,7 @@
 "use client";
 
-import { Shield, ArrowLeft, ExternalLink, Globe } from "lucide-react";
+import { Suspense } from "react";
+import { Shield, ArrowLeft, Globe } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import AnimatedSection from "@/components/AnimatedSection";
@@ -27,7 +28,7 @@ const getFlagEmoji = (countryCode?: string) => {
       .split("")
       .map((char) => 127397 + char.charCodeAt(0));
     return String.fromCodePoint(...codePoints);
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -146,8 +147,6 @@ const LicensesPage = () => {
     </div>
   );
 };
-
-import { Suspense } from "react";
 
 export default function Page() {
   return (

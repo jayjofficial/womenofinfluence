@@ -56,7 +56,7 @@ const Businesses = () => {
             </div>
           ) : (
             businesses.map((b, i) => (
-              <AnimatedSection key={b.name} delay={i * 0.1}>
+              <AnimatedSection key={b._id} delay={i * 0.1}>
                 <div className="group flex flex-col md:flex-row gap-8">
                   <div className="md:w-1/2 relative overflow-hidden shrink-0 border border-border/40">
                     <div className="aspect-4/5 w-full">

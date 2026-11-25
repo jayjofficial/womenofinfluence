@@ -15,6 +15,7 @@ const Index = () => {
   const heroImage = settings?.imageUrl || "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80";
   const heroQuote = settings?.heroQuote || "We are women of excellence, wisdom and wealth.";
   const heroQuoteAuthor = settings?.heroQuoteAuthor || "Emanuella Ulamba, Founder";
+  const cohortName = settings?.cohortName || "Cohort Pearl";
   const seatsAvailable = settings?.seatsAvailable ?? 5;
   const deadlineDate = settings?.deadlineDate || "July 18";
   const startDate = settings?.startDate || "July 27";
@@ -111,7 +112,7 @@ const Index = () => {
           <Skeleton className="h-4 w-96 bg-foreground/10" />
         ) : (
           <p className="text-foreground font-body text-sm sm:text-base tracking-[0.2em] uppercase font-semibold">
-            Cohort Pearl &nbsp;&middot;&nbsp; Only {seatsAvailable} {' '} seats available
+            {cohortName} &nbsp;&middot;&nbsp; Only {seatsAvailable} {' '} seats available
             &nbsp;&middot;&nbsp; Deadline: {deadlineDate} &nbsp;&middot;&nbsp; Starts {' '}
             {startDate}
           </p>

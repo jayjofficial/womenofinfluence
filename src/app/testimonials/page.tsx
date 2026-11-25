@@ -74,7 +74,7 @@ const Testimonials = () => {
             </div>
           ) : (
             written.map((t, i) => (
-              <AnimatedSection key={t.name} delay={i * 0.1}>
+              <AnimatedSection key={t._id} delay={i * 0.1}>
                 <div className="flex flex-col h-full border-t border-border/40 pt-8">
                   <p className="text-foreground font-display text-lg md:text-xl leading-relaxed mb-8 flex-1 italic">
                     &ldquo;{t.quote}&rdquo;
