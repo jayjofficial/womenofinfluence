@@ -51,8 +51,7 @@ const Team = () => {
               <p className="text-muted-foreground font-light text-lg">No executives featured at the moment.</p>
             </div>
           ) : (
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            executives.map((exec: any, i: number) => (
+            executives.map((exec, i) => (
               <AnimatedSection key={exec._id} delay={i * 0.1}>
                 <div className="group flex flex-col gap-6">
                   <div className="relative overflow-hidden border border-border/40">

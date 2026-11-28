@@ -169,7 +169,7 @@
   }
 
   .btn-outline-light {
-    @apply inline-flex items-center justify-center px-8 py-3.5 rounded-full font-body font-semibold text-sm tracking-wide transition-all duration-300 border border-2;
+    @apply inline-flex items-center justify-center px-8 py-3.5 rounded-full font-body font-semibold text-sm tracking-wide transition-all duration-300 border-2;
     border-color: hsl(var(--primary-foreground) / 0.5);
     color: hsl(var(--primary-foreground));
   }

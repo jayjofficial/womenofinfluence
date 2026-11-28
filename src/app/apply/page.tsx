@@ -107,6 +107,12 @@ const ApplyContent = () => {
     referral: "",
   });
 
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof ApplicationFormData, string>>
+  >({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+
   const handlePillarToggle = (pillar: string) => {
     setFormData((prev) => {
       const isSelected = prev.pillars.includes(pillar);
@@ -125,11 +131,6 @@ const ApplyContent = () => {
       setErrors((prev) => ({ ...prev, pillars: undefined }));
     }
   };
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof ApplicationFormData, string>>
-  >({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
 
   const handleSelectPackage = (
     pkg: "The Foundation" | "The Full Experience",
