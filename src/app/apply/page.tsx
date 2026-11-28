@@ -8,7 +8,7 @@ import { useMutation } from "convex/react";
 import { useQuery } from "convex-helpers/react/cache/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "../../../convex/_generated/api";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, hasCurrencyDecimals } from "@/context/CurrencyContext";
 
 // Simple HTML/XSS escape sanitizer helper
 const sanitizeString = (val: string): string => {
@@ -71,9 +71,11 @@ type ApplicationFormData = z.infer<typeof applicationSchema>;
 const ApplyContent = () => {
   const settings = useQuery(api.globalSettings.getGlobalSettings);
   const submitApplication = useMutation(api.inbox.submitApplication);
-  const { currency, formatPrice, convertPrice } = useCurrency();
+  const { currency, formatPrice, convertPrice, isLoading: isCurrencyLoading } = useCurrency();
 
   const isSettingsLoading = settings === undefined;
+  const isPriceLoading = isSettingsLoading || isCurrencyLoading;
+  const useDecimals = hasCurrencyDecimals(currency.code);
 
   const cohortName = settings?.cohortName || "Cohort Pearl";
   const seatsAvailable = settings?.seatsAvailable ?? 5;
@@ -290,21 +292,21 @@ const ApplyContent = () => {
                     The Foundation
                   </h3>
                   <p className="text-[14px] tracking-widest uppercase font-semibold text-muted-foreground">
-                    Without Trip · Total {isSettingsLoading ? <Skeleton className="h-4 w-12 inline-block" /> : formatPrice(foundationTotal)}
+                    Without Trip · Total {isPriceLoading ? <Skeleton className="h-4 w-12 inline-block" /> : formatPrice(foundationTotal)}
                   </p>
                 </div>
 
                 <div className="border-y border-border/40 py-4">
                   <div className="text-2xl font-display font-medium text-foreground">
-                    {isSettingsLoading ? (
+                    {isPriceLoading ? (
                       <Skeleton className="h-8 w-24 inline-block" />
                     ) : (
                       <>
                         <span className="text-xl font-medium">{currency.symbol}</span>{" "}
                         <span className="text-4xl text-plum font-semibold">
                           {convertPrice(foundationSecure).toLocaleString("en-US", {
-                            minimumFractionDigits: ["USD", "GBP", "EUR", "CAD"].includes(currency.code) ? 2 : 0,
-                            maximumFractionDigits: ["USD", "GBP", "EUR", "CAD"].includes(currency.code) ? 2 : 0,
+                            minimumFractionDigits: useDecimals ? 2 : 0,
+                            maximumFractionDigits: useDecimals ? 2 : 0,
                           })}
                         </span>
                       </>
@@ -325,7 +327,7 @@ const ApplyContent = () => {
                       🔐 Before Admission
                     </span>
                     <span className="font-medium text-foreground">
-                      {isSettingsLoading ? <Skeleton className="h-4 w-12 inline-block" /> : formatPrice(foundationSecure)}
+                      {isPriceLoading ? <Skeleton className="h-4 w-12 inline-block" /> : formatPrice(foundationSecure)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -333,7 +335,7 @@ const ApplyContent = () => {
                       📅 {isSettingsLoading ? <Skeleton className="h-4 w-16 inline-block" /> : foundationInstallment1Month}
                     </span>
                     <span className="font-medium text-foreground">
-                      {isSettingsLoading ? <Skeleton className="h-4 w-12 inline-block" /> : formatPrice(foundationInstallment1Amount)}
+                      {isPriceLoading ? <Skeleton className="h-4 w-12 inline-block" /> : formatPrice(foundationInstallment1Amount)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -341,7 +343,7 @@ const ApplyContent = () => {
                       📅 {isSettingsLoading ? <Skeleton className="h-4 w-16 inline-block" /> : foundationInstallment2Month}
                     </span>
                     <span className="font-medium text-foreground">
-                      {isSettingsLoading ? <Skeleton className="h-4 w-12 inline-block" /> : formatPrice(foundationInstallment2Amount)}
+                      {isPriceLoading ? <Skeleton className="h-4 w-12 inline-block" /> : formatPrice(foundationInstallment2Amount)}
                     </span>
                   </div>
                 </div>
@@ -396,21 +398,21 @@ const ApplyContent = () => {
                     The Full Experience
                   </h3>
                   <p className="text-[14px] tracking-widest uppercase font-semibold text-ivory/60">
-                    With 4-Day Accra Trip · Total {isSettingsLoading ? <Skeleton className="h-4 w-12 inline-block bg-white/10" /> : formatPrice(fullExpTotal)}
+                    With 4-Day Accra Trip · Total {isPriceLoading ? <Skeleton className="h-4 w-12 inline-block bg-white/10" /> : formatPrice(fullExpTotal)}
                   </p>
                 </div>
 
                 <div className="border-y border-ivory/20 py-4">
                   <div className="text-2xl font-display font-medium text-ivory">
-                    {isSettingsLoading ? (
+                    {isPriceLoading ? (
                       <Skeleton className="h-8 w-24 inline-block bg-white/10" />
                     ) : (
                       <>
                         <span className="text-xl font-medium">{currency.symbol}</span>{" "}
                         <span className="text-4xl text-champagne font-semibold">
                           {convertPrice(fullExpSecure).toLocaleString("en-US", {
-                            minimumFractionDigits: ["USD", "GBP", "EUR", "CAD"].includes(currency.code) ? 2 : 0,
-                            maximumFractionDigits: ["USD", "GBP", "EUR", "CAD"].includes(currency.code) ? 2 : 0,
+                            minimumFractionDigits: useDecimals ? 2 : 0,
+                            maximumFractionDigits: useDecimals ? 2 : 0,
                           })}
                         </span>
                       </>
@@ -431,13 +433,13 @@ const ApplyContent = () => {
                       🔐 Before Admission
                     </span>
                     <span className="font-medium text-ivory">
-                      {isSettingsLoading ? <Skeleton className="h-4 w-12 inline-block bg-white/10" /> : formatPrice(fullExpSecure)}
+                      {isPriceLoading ? <Skeleton className="h-4 w-12 inline-block bg-white/10" /> : formatPrice(fullExpSecure)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="font-light text-ivory/80">📅 {isSettingsLoading ? <Skeleton className="h-4 w-16 inline-block bg-white/10" /> : fullExpInstallment1Month}</span>
                     <span className="font-medium text-ivory">
-                      {isSettingsLoading ? <Skeleton className="h-4 w-12 inline-block bg-white/10" /> : formatPrice(fullExpInstallment1Amount)}
+                      {isPriceLoading ? <Skeleton className="h-4 w-12 inline-block bg-white/10" /> : formatPrice(fullExpInstallment1Amount)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -445,7 +447,7 @@ const ApplyContent = () => {
                       📅 {isSettingsLoading ? <Skeleton className="h-4 w-16 inline-block bg-white/10" /> : fullExpInstallment2Month}
                     </span>
                     <span className="font-medium text-ivory">
-                      {isSettingsLoading ? <Skeleton className="h-4 w-12 inline-block bg-white/10" /> : formatPrice(fullExpInstallment2Amount)}
+                      {isPriceLoading ? <Skeleton className="h-4 w-12 inline-block bg-white/10" /> : formatPrice(fullExpInstallment2Amount)}
                     </span>
                   </div>
                 </div>
@@ -561,10 +563,10 @@ const ApplyContent = () => {
                     className="w-full bg-ivory border border-border/30 px-4 py-3 rounded-lg text-sm text-foreground focus:outline-none focus:border-plum cursor-pointer appearance-none"
                   >
                     <option value="The Foundation">
-                      The Foundation (Without Trip) — {isSettingsLoading ? "Loading..." : formatPrice(foundationTotal)}
+                      The Foundation (Without Trip) — {isPriceLoading ? "Loading..." : formatPrice(foundationTotal)}
                     </option>
                     <option value="The Full Experience">
-                      The Full Experience (With Accra Trip) — {isSettingsLoading ? "Loading..." : formatPrice(fullExpTotal)}
+                      The Full Experience (With Accra Trip) — {isPriceLoading ? "Loading..." : formatPrice(fullExpTotal)}
                     </option>
                   </select>
                   <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-plum">

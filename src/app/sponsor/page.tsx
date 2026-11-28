@@ -22,7 +22,7 @@ const SponsorContent = () => {
   const [customAmount, setCustomAmount] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { currency } = useCurrency();
+  const { currency, detectedCountryCode, isLoading: isCurrencyLoading } = useCurrency();
   const submitSponsorship = useMutation(api.inbox.submitSponsorship);
   const attachSponsorshipPaymentReference = useMutation(api.inbox.attachSponsorshipPaymentReference);
   const triggerBackupBankDetails = useMutation(api.inbox.triggerSponsorshipBackupBankDetails);
@@ -78,17 +78,35 @@ const SponsorContent = () => {
       const firstName = names[0] || "Sponsor";
       const lastName = names.slice(1).join(" ") || "Partner";
 
-      // Map countryCode dynamically from currency
-      let countryCode = "GH";
-      if (currency.code === "NGN") countryCode = "NG";
-      else if (currency.code === "KES") countryCode = "KE";
-      else if (currency.code === "ZAR") countryCode = "ZA";
-      else if (currency.code === "EGP") countryCode = "EG";
-      else if (currency.code === "RWF") countryCode = "RW";
-      else if (currency.code === "UGX") countryCode = "UG";
-      else if (currency.code === "TZS") countryCode = "TZ";
-      else if (currency.code === "ZMW") countryCode = "ZM";
-      else if (currency.code === "BWP") countryCode = "BW";
+      // Map countryCode dynamically from currency or IP-detected country
+      const currencyCountryMap: Record<string, string> = {
+        GHS: "GH",
+        NGN: "NG",
+        KES: "KE",
+        ZAR: "ZA",
+        EGP: "EG",
+        RWF: "RW",
+        UGX: "UG",
+        TZS: "TZ",
+        ZMW: "ZM",
+        BWP: "BW",
+        MWK: "MW",
+        SLE: "SL",
+        LRD: "LR",
+        GMD: "GM",
+        MAD: "MA",
+        DZD: "DZ",
+        TND: "TN",
+        ETB: "ET",
+        MUR: "MU",
+        MZN: "MZ",
+        NAD: "NA",
+        ZWG: "ZW",
+      };
+      const countryCode =
+        currencyCountryMap[currency.code] ||
+        detectedCountryCode ||
+        (currency.code === "XOF" ? "CI" : currency.code === "XAF" ? "CM" : "GH");
 
       const paymentInfo = await initiatePayment({
         amount: Number(customAmount),
@@ -225,12 +243,12 @@ const SponsorContent = () => {
                           Sponsorship Amount *
                         </label>
                         <span className="text-[10px] font-semibold tracking-wider text-plum uppercase">
-                          Sponsoring in {currency.label}
+                          {isCurrencyLoading ? "Detecting local currency..." : `Sponsoring in ${currency.label}`}
                         </span>
                       </div>
                       <div className="flex items-end gap-3 pb-4 border-b border-border/40">
                         <span className="text-foreground/80 font-medium text-lg shrink-0 select-none pb-0.5">
-                          {currency.symbol}
+                          {isCurrencyLoading ? "..." : currency.symbol}
                         </span>
                         <input 
                           required 

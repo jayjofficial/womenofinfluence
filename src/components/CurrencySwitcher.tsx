@@ -1,6 +1,6 @@
 "use client";
 
-import { useCurrency, SUPPORTED_CURRENCIES } from "@/context/CurrencyContext";
+import { useCurrency } from "@/context/CurrencyContext";
 import { Globe } from "lucide-react";
 
 interface CurrencySwitcherProps {
@@ -8,7 +8,7 @@ interface CurrencySwitcherProps {
 }
 
 export default function CurrencySwitcher({ isDark = false }: CurrencySwitcherProps) {
-  const { currency, setCurrency } = useCurrency();
+  const { currency, availableCurrencies, setCurrency } = useCurrency();
 
   return (
     <div className="relative inline-flex items-center gap-1">
@@ -33,7 +33,7 @@ export default function CurrencySwitcher({ isDark = false }: CurrencySwitcherPro
           backgroundRepeat: "no-repeat",
         }}
       >
-        {Object.values(SUPPORTED_CURRENCIES).map((c) => (
+        {availableCurrencies.map((c) => (
           <option key={c.code} value={c.code} className="text-foreground bg-background py-2 text-xs">
             {c.flag} {c.code}
           </option>
