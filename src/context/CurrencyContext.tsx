@@ -207,11 +207,14 @@ interface GeoResult {
   currencySymbol?: string;
 }
 
-async function fetchJsonWithTimeout(url: string, timeoutMs = 3500): Promise<unknown> {
+async function fetchJsonWithTimeout(url: string, timeoutMs = 4000): Promise<unknown> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, {
+      signal: controller.signal,
+      cache: "no-store",
+    });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -222,8 +225,32 @@ async function fetchJsonWithTimeout(url: string, timeoutMs = 3500): Promise<unkn
 }
 
 async function detectGeoFromIP(): Promise<GeoResult | null> {
-  // 1. ipwho.is (returns country_code + currency.code + currency.symbol, CORS enabled)
-  const ipwho = (await fetchJsonWithTimeout("https://ipwho.is/", 3500)) as
+  // 1. api.country.is (Cloudflare-backed, fast, CORS *, works reliably with VPN IPs)
+  const countryIs = (await fetchJsonWithTimeout("https://api.country.is/", 4000)) as
+    | { country?: string }
+    | null;
+  if (countryIs?.country) {
+    const cc = countryIs.country.toUpperCase();
+    const cur = COUNTRY_TO_CURRENCY[cc];
+    if (cur) {
+      return { countryCode: cc, currencyCode: cur };
+    }
+  }
+
+  // 2. GeoJS (fast global CDN, CORS *, reliable on shared/VPN IPs)
+  const geojs = (await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/country.json", 4000)) as
+    | { country?: string }
+    | null;
+  if (geojs?.country) {
+    const cc = geojs.country.toUpperCase();
+    const cur = COUNTRY_TO_CURRENCY[cc];
+    if (cur) {
+      return { countryCode: cc, currencyCode: cur };
+    }
+  }
+
+  // 3. ipwho.is (returns country_code + currency.code + currency.symbol, CORS *)
+  const ipwho = (await fetchJsonWithTimeout("https://ipwho.is/", 4000)) as
     | {
         success?: boolean;
         country_code?: string;
@@ -242,37 +269,15 @@ async function detectGeoFromIP(): Promise<GeoResult | null> {
     }
   }
 
-  // 2. ipapi.co (returns country_code + currency, CORS enabled)
-  const ipapi = (await fetchJsonWithTimeout("https://ipapi.co/json/", 3500)) as
-    | { country_code?: string; currency?: string; error?: boolean }
+  // 4. freeipapi.com (returns countryCode + currencies array, CORS *)
+  const freeIp = (await fetchJsonWithTimeout("https://freeipapi.com/api/json", 4000)) as
+    | { countryCode?: string; currencies?: string[] }
     | null;
-  if (ipapi && !ipapi.error && (ipapi.currency || ipapi.country_code)) {
-    const cc = ipapi.country_code?.toUpperCase();
-    const cur = ipapi.currency?.toUpperCase() || (cc ? COUNTRY_TO_CURRENCY[cc] : undefined);
-    if (cur) {
-      return { countryCode: cc, currencyCode: cur };
-    }
-  }
-
-  // 3. api.country.is (Cloudflare-backed country lookup, very fast & reliable)
-  const countryIs = (await fetchJsonWithTimeout("https://api.country.is/", 3500)) as
-    | { country?: string }
-    | null;
-  if (countryIs?.country) {
-    const cc = countryIs.country.toUpperCase();
-    const cur = COUNTRY_TO_CURRENCY[cc];
-    if (cur) {
-      return { countryCode: cc, currencyCode: cur };
-    }
-  }
-
-  // 4. GeoJS fallback
-  const geojs = (await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/country.json", 3500)) as
-    | { country?: string }
-    | null;
-  if (geojs?.country) {
-    const cc = geojs.country.toUpperCase();
-    const cur = COUNTRY_TO_CURRENCY[cc];
+  if (freeIp?.countryCode || freeIp?.currencies?.length) {
+    const cc = freeIp.countryCode?.toUpperCase();
+    const cur =
+      freeIp.currencies?.[0]?.toUpperCase() ||
+      (cc ? COUNTRY_TO_CURRENCY[cc] : undefined);
     if (cur) {
       return { countryCode: cc, currencyCode: cur };
     }
@@ -337,8 +342,6 @@ export const useCurrency = () => {
   return context;
 };
 
-const SESSION_GEO_KEY = "wia_detected_geo";
-const SESSION_MANUAL_KEY = "wia_manual_currency";
 const RATES_CACHE_KEY = "currency_rates_all";
 const RATES_TIME_KEY = "currency_rates_all_timestamp";
 const RATES_TTL_MS = 12 * 60 * 60 * 1000;
@@ -401,7 +404,8 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
       }
     };
 
-    // Detect visitor's country & currency from IP address
+    // Always detect visitor's country & currency fresh from IP on page load
+    // (React state preserves manual currency selections during client-side navigation)
     const initGeo = async () => {
       try {
         await Promise.resolve();
@@ -409,34 +413,7 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
           setMounted(true);
         }
 
-        // Restore any manual currency pick made in this browser session
-        let manualCode: string | null = null;
-        let cachedGeoRaw: string | null = null;
-        try {
-          manualCode = sessionStorage.getItem(SESSION_MANUAL_KEY);
-          cachedGeoRaw = sessionStorage.getItem(SESSION_GEO_KEY);
-        } catch {
-          // Ignore storage errors
-        }
-
-        let geo: GeoResult | null = null;
-
-        if (cachedGeoRaw) {
-          try {
-            geo = JSON.parse(cachedGeoRaw) as GeoResult;
-          } catch {
-            geo = null;
-          }
-        }
-
-        if (!geo) {
-          geo = (await detectGeoFromIP()) || detectCurrencyFromTimezone();
-          try {
-            sessionStorage.setItem(SESSION_GEO_KEY, JSON.stringify(geo));
-          } catch {
-            // Ignore storage errors
-          }
-        }
+        const geo = (await detectGeoFromIP()) || detectCurrencyFromTimezone();
 
         if (cancelled) return;
 
@@ -454,14 +431,7 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
           setDynamicCurrencies((prev) => ({ ...prev, [detectedCode]: cfg }));
         }
 
-        if (manualCode) {
-          const upperManual = manualCode.toUpperCase();
-          if (!SUPPORTED_CURRENCIES[upperManual]) {
-            const cfg = buildCurrencyConfig(upperManual);
-            setDynamicCurrencies((prev) => ({ ...prev, [upperManual]: cfg }));
-          }
-          setCurrencyCode(upperManual);
-        } else if (detectedCode) {
+        if (detectedCode) {
           setCurrencyCode(detectedCode);
         }
       } finally {
@@ -498,11 +468,6 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
       setDynamicCurrencies((prev) => ({ ...prev, [upper]: cfg }));
     }
     setCurrencyCode(upper);
-    try {
-      sessionStorage.setItem(SESSION_MANUAL_KEY, upper);
-    } catch {
-      // Ignore storage errors
-    }
   };
 
   // If a dynamically detected currency has no rate even after rates load, safely fall back to USD
